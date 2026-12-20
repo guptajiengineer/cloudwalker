@@ -30,6 +30,11 @@ jobs:
           node-version: 24
       - run: node app/test.mjs
       - run: docker build -t cloudwalker-test app
+      - name: Check the read-only container
+        run: |
+          cid=$(docker run -d --read-only -p 127.0.0.1:18080:8080 cloudwalker-test)
+          trap 'docker rm -f "$cid"' EXIT
+          curl --fail --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:18080/health
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: cloudwalker-test
