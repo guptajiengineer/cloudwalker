@@ -1,0 +1,16 @@
+# Terraform sensitive files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Local infrastructure backups
+/backups/
+.vscode/
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.plan
+.env*
+__pycache__/
+crash*.log
