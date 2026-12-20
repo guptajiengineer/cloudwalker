@@ -6,3 +6,11 @@
 
 # Local infrastructure backups
 /backups/
+.vscode/
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.plan
+.env*
+__pycache__/
+crash*.log

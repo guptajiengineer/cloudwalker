@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "tfstate" {
-  bucket_prefix = "cloudwalker-tfstate-"
+  bucket_prefix = "${var.project}-tfstate-"
 
   force_destroy = false
 
@@ -8,8 +8,8 @@ resource "aws_s3_bucket" "tfstate" {
   }
 
   tags = {
-    Name    = "cloudwalker-tfstate"
-    Project = "CloudWalker"
+    Name    = "${var.project}-tfstate"
+    Project = var.project
     Layer   = "Management"
   }
 }

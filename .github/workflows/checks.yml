@@ -1,0 +1,70 @@
+name: CloudWalker checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive terraform
+      - name: Validate without remote state
+        run: |
+          for root in terraform/backend terraform; do
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+          done
+          terraform -chdir=terraform test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node app/test.mjs
+      - run: docker build -t cloudwalker-test app
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: cloudwalker-test
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref_name == vars.RELEASE_BRANCH && vars.PUBLISH_IMAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REPO: ${{ vars.ECR_URL }}
+      TOPIC: ${{ vars.ALERT_TOPIC_ARN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t "$REPO:$GITHUB_SHA" app
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ vars.ECR_URL }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ vars.PUBLISHER_ROLE_ARN }}
+      - name: Publish immutable revision
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+          docker push "$REPO:$GITHUB_SHA"
+          digest=$(aws ecr describe-images --repository-name "${REPO#*/}" --image-ids imageTag="$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)
+          echo "Image for Terraform review: $digest" >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && env.TOPIC != '' && env.AWS_ACCESS_KEY_ID != ''
+        run: aws sns publish --topic-arn "$TOPIC" --message "Image $GITHUB_SHA ${{ job.status }}"

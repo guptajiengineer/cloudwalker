@@ -10,5 +10,10 @@ terraform {
 }
 
 provider "aws" {
-  region = "ap-south-1"
+  region = var.aws_region
+}
+variable "aws_region" { type = string }
+variable "project" {
+  type    = string
+  default = "cloudwalker"
 }

@@ -1,0 +1,30 @@
+aws_region = "<deployment-region>"
+environment = "<environment>"
+availability_zones = {
+  a = "<first-zone-id>"
+  b = "<second-zone-id>"
+}
+vpc_cidr = "<private-ipv4-cidr>"
+database = {
+  username = "<administrator-name>"
+  instance_class = "<rds-class>"
+  storage_gib = 30
+  cache_node_type = "<elasticache-class>"
+}
+connection_threshold = 80
+alert_email = "<notification-inbox>"
+github = {
+  repository = "<owner>/<repository>"
+  branch = "<release-branch>"
+  # provider_arn = "<existing-account-github-oidc-provider>"
+}
+edge = {
+  zone_id = "<public-hosted-zone-id>"
+  hostname = "<application-fqdn>"
+  regional_certificate_arn = "<certificate-for-origin.application-fqdn>"
+  viewer_certificate_arn = "<us-east-1-certificate-for-application-fqdn>"
+}
+# Provide TF_VAR_origin_token separately.
+# image_digest = "sha256:<64-hex-digits>"
+# secret_names = ["DATABASE_URL", "API_KEY", "APP_SECRET"]
+# enable_interface_endpoints = true
